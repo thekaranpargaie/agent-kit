@@ -1,43 +1,57 @@
-# Council
+# Agent kit
 
-Ask a hard question, and a small council of AI agents researches it, argues in a group chat, proposes ideas and votes. You watch it live, and you can join in.
+Skills I made for AI agents, in groups. Take one, or take them all. Agents will go here too.
 
-- Every member is a whole person: a face, an age, a personality, what shaped them, what they believe at the start and what could change their mind.
-- They answer each other, react to messages and vote in secret until everyone has voted.
-- It works for any project: a design, an architecture, a plan, a name.
+| Group | Skill | What it does |
+|---|---|---|
+| Thinking | [`council`](skills/council) | A small council of AI agents researches a hard question, argues in a group chat and votes. You watch it live, and you can join in. |
+| Writing | [`human-writing`](skills/human-writing/SKILL.md) | Writes or rewrites text so it reads like a person wrote it. |
 
-To see a finished one first, download [`council.html`](skills/council/example/council.html) and open it in a browser. The example is invented.
+To see a finished council first, download [`council.html`](skills/council/example/council.html) and open it in a browser. The example is invented.
 
 ## Install for Claude Code
 
-You need Node 18 or newer. There are no packages to install.
+In Claude Code, add this repo once:
+
+```
+/plugin marketplace add thekaranpargaie/agent-kit
+```
+
+Then install the groups you want:
+
+```
+/plugin install thinking@agent-kit
+/plugin install writing@agent-kit
+```
+
+### Or copy one skill by hand
 
 macOS or Linux:
 
 ```sh
-git clone https://github.com/thekaranpargaie/council.git
+git clone https://github.com/thekaranpargaie/agent-kit.git
 mkdir -p ~/.claude/skills
-cp -r council/skills/council ~/.claude/skills/
+cp -r agent-kit/skills/council ~/.claude/skills/
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/thekaranpargaie/council.git
+git clone https://github.com/thekaranpargaie/agent-kit.git
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item council\skills\council "$HOME\.claude\skills\" -Recurse -Force
+Copy-Item agent-kit\skills\council "$HOME\.claude\skills\" -Recurse -Force
 ```
 
-Then ask Claude Code: "Ask a council whether we should …"
+Change `council` to the name of the skill you want.
 
-The live view runs only on your own computer. A council uses a lot more tokens than a normal question, so keep it for decisions that matter.
+## What each one needs
 
-## What is in this repo
+- **council**: Node 18 or newer. The live view runs only on your own computer. A council uses a lot more tokens than a normal question, so keep it for decisions that matter.
+- **human-writing**: nothing.
 
-| Path | What it is |
-|---|---|
-| [`skills/council/SKILL.md`](skills/council/SKILL.md) | The instructions Claude follows to run a council |
-| [`skills/council/assets`](skills/council/assets) | The chat, voting and live view: one Node script and one page |
-| [`skills/council/example`](skills/council/example) | A finished council to look at |
+## Try it
+
+- "Ask a council whether we should …"
+- "Make this sound human: …"
 
 Today it works with Claude Code. Support for VS Code and other tools is planned.

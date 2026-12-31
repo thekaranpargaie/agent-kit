@@ -1,0 +1,30 @@
+{
+  "name": "agent-kit",
+  "owner": {
+    "name": "thekaranpargaie"
+  },
+  "metadata": {
+    "description": "Skills and agents for thinking and writing",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "thinking",
+      "description": "Ask a council of agents to research, argue and vote on a hard question",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/council"
+      ]
+    },
+    {
+      "name": "writing",
+      "description": "Write and rewrite text so it reads like a person wrote it",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/human-writing"
+      ]
+    }
+  ]
+}
