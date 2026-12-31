@@ -4,8 +4,8 @@
     "name": "thekaranpargaie"
   },
   "metadata": {
-    "description": "Skills and agents for thinking and writing",
-    "version": "1.0.0"
+    "description": "Skills and agents for thinking, writing and video",
+    "version": "1.1.0"
   },
   "plugins": [
     {
@@ -24,6 +24,15 @@
       "strict": false,
       "skills": [
         "./skills/human-writing"
+      ]
+    },
+    {
+      "name": "video",
+      "description": "Make a whole video from one request, with voice, music, subtitles and checks",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/video-studio"
       ]
     }
   ]

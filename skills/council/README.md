@@ -4,6 +4,7 @@ A skill for Claude Code. Ask a hard question, and a small council of agents rese
 
 - Every member is a whole person: a face, an age, a personality, what shaped them, what they believe at the start and what could change their mind.
 - They answer each other, react to messages and vote in secret until everyone has voted.
+- One of them checks the lead. Every claim the lead makes needs proof somebody can open, and what stays unproven is shown under the result.
 - It works for any project: a design, an architecture, a plan, a name.
 
 ## Try it

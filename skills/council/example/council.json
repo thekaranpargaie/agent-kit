@@ -78,6 +78,25 @@
         "beard": true,
         "glasses": false
       }
+    },
+    {
+      "id": "nadia",
+      "checks": "lead",
+      "name": "Nadia",
+      "job": "The checker: makes the lead prove it",
+      "gender": "woman",
+      "age": 44,
+      "personality": "Calm, exact, never satisfied with \"trust me\"",
+      "influence": "Ten years of checking stories before a newspaper printed them",
+      "believes": "The brief is a claim until somebody has opened it",
+      "change": "A source she can open herself",
+      "blindspot": "Can hold up a good idea over a small detail",
+      "look": {
+        "hair": "wavy",
+        "skin": 1,
+        "colour": 1,
+        "glasses": true
+      }
     }
   ]
 }

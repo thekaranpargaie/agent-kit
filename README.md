@@ -4,8 +4,9 @@ Skills I made for AI agents, in groups. Take one, or take them all. Agents will 
 
 | Group | Skill | What it does |
 |---|---|---|
-| Thinking | [`council`](skills/council) | A small council of AI agents researches a hard question, argues in a group chat and votes. You watch it live, and you can join in. |
+| Thinking | [`council`](skills/council) | A small council of AI agents researches a hard question, argues in a group chat and votes, while one of them makes the lead prove its claims. You watch it live, and you can join in. |
 | Writing | [`human-writing`](skills/human-writing/SKILL.md) | Writes or rewrites text so it reads like a person wrote it. |
+| Video | [`video-studio`](skills/video-studio/SKILL.md) | Makes a whole video from one request. It asks a few plain questions, shows you real pictures before the work starts, then makes the voice, the moving pictures, music and subtitles, and checks the result. |
 
 To see a finished council first, download [`council.html`](skills/council/example/council.html) and open it in a browser. The example is invented.
 
@@ -22,6 +23,7 @@ Then install the groups you want:
 ```
 /plugin install thinking@agent-kit
 /plugin install writing@agent-kit
+/plugin install video@agent-kit
 ```
 
 ### Or copy one skill by hand
@@ -48,10 +50,12 @@ Change `council` to the name of the skill you want.
 
 - **council**: Node 18 or newer. The live view runs only on your own computer. A council uses a lot more tokens than a normal question, so keep it for decisions that matter.
 - **human-writing**: nothing.
+- **video-studio**: Python 3.9 or newer, Node 18 or newer, Chrome or Edge, ffmpeg, and two free helpers, `edge-tts` and `puppeteer-core`. It finds out what is missing and asks once; the helpers are then there for every later video. It cannot edit filmed clips. The words of the script go to Microsoft's read-aloud service to become the voice; everything else stays on your computer. Used on Windows so far, not yet tried on macOS or Linux.
 
 ## Try it
 
 - "Ask a council whether we should …"
 - "Make this sound human: …"
+- "Make a 30 second video that explains why …"
 
 Today it works with Claude Code. Support for VS Code and other tools is planned.

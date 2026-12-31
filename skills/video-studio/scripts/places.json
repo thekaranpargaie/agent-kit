@@ -1,0 +1,8 @@
+{
+  "checked": "2026-12-31",
+  "youtube": { "size": "1920x1080", "max_seconds": null, "text_min": 40, "text_story": 70 },
+  "shorts": { "size": "1080x1920", "max_seconds": 180, "max_note": "longer is not a Short", "text_min": 40, "text_story": 40, "note": "square or vertical video of 3 minutes or less becomes a Short; keep must-read words out of the top 15%, the bottom 35% and the right 18% (a cautious guess: apps cover these)" },
+  "reels": { "size": "1080x1920", "max_seconds": null, "text_min": 40, "text_story": 40, "note": "length limit not confirmed: look it up before a long video; keep must-read words out of the top 15%, the bottom 35% and the right 18% (a cautious guess: apps cover these)" },
+  "linkedin": { "size": "1080x1350", "max_seconds": null, "text_min": 40, "text_story": 40, "note": "length limit not confirmed: look it up before a long video; plan for no sound" },
+  "site": { "size": "1920x1080", "max_seconds": null, "text_min": 40, "text_story": 70 }
+}

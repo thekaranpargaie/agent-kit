@@ -26,7 +26,7 @@ h1,h2,h3,p,dl,dd{margin:0}button,input{font:inherit;color:inherit}button{backgro
 .idea .b,.poll .b{background:var(--bg);border:1px solid var(--line);border-radius:19px;padding:14px 16px}.idea .col,.poll .col{width:min(100%,460px);max-width:calc(100% - 36px)}.idea .wrap,.poll .wrap{width:100%}.idea h3{font-size:18px;font-weight:700;line-height:1.25;letter-spacing:-.01em;margin-bottom:4px}.idea img{display:block;width:100%;height:auto;border-radius:10px;margin-top:6px}
 .score{display:block;width:calc(100% + 32px);margin:12px -16px -14px;padding:10px 16px;border-top:1px solid var(--line);font-weight:600;font-size:13.500px;color:var(--me)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:6px 0;font-size:14px}.row strong{font-variant-numeric:tabular-nums}.row u{grid-column:1/-1;height:6px;border-radius:3px;margin-top:5px;background:linear-gradient(var(--me),var(--me)) 0/var(--n) 100% no-repeat var(--in)}.row em{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--soft);margin-top:4px}.b:not(.why) em{display:none}.more{font-weight:600;font-size:13.500px;color:var(--me);margin-top:6px}
-.result{margin:22px auto 8px!important;border-radius:19px;padding:16px 18px;white-space:pre-line;background:color-mix(in srgb,var(--me) 11%,var(--bg))}.result h3{font-size:18px;line-height:1.25;margin-bottom:4px}
+.result{margin:22px auto 8px!important;border-radius:19px;padding:16px 18px;white-space:pre-line;background:color-mix(in srgb,var(--me) 11%,var(--bg))}.result .left{margin-top:12px;font-size:14px;white-space:normal}.result .left ul{margin:4px 0 0;padding-left:18px}.m.open .b{box-shadow:inset 3px 0 #D97706}.m.ok .b{box-shadow:inset 3px 0 #15803D}.result h3{font-size:18px;line-height:1.25;margin-bottom:4px}
 .flash .b{box-shadow:0 0 0 2px var(--me)}
 
 /* Reactions hang on the edge of the bubble. */
@@ -111,17 +111,17 @@ const post=async(m)=>{const r=await fetch('/',{method:'POST',headers:{'content-t
 const show=(m,fresh)=>{const feed=$('feed');
  if(hides.includes(m.type))return;
  if(m.type==='round'){const s=el('p','sys');s.append(el('b','',m.text.replace(/^round \d+: */i,'').replace(/^./,c=>c.toUpperCase())),time(m.at));s.dataset.at=m.at;return feed.append(s)}
- if(m.type==='result'){const r=el('article','result');r.id='m'+m.id;r.append(el('h3','','What they decided'),m.text);return feed.append(r)}
+ if(m.type==='result'){const r=el('article','result');r.id='m'+m.id;r.append(el('h3','','What they decided'),m.text);if(m.unproven||m.objection){const d=el('div','left'),l=el('ul');for(const x of m.unproven??[])l.append(el('li','',x));if(m.objection)l.append(el('li','','The checker does not agree: '+m.objection));d.append(el('b','','Not proven'),l);r.append(d)}return feed.append(r)}
  if(m.type==='vote'){const old=$('v-'+m.from);if(old)return ballot(old,m.from)}
  let last=feed.lastElementChild;if(last&&new Date(m.at)-new Date(last.dataset.at??m.at)>3e5){last=el('p','sys',time(m.at));feed.append(last)}
- const own=m.type==='idea'||m.type==='vote'||m.changed,run=!own&&last?.dataset.from===m.from&&!last.matches('.idea,.poll');if(run)last.classList.remove('end');
- const w=el('article',`m end${run?'':' start'}${m.type==='idea'?' idea':m.type==='vote'?' poll':''}${m.from==='you'?' mine':''}${fresh?' new':''}`),col=el('div','col'),wrap=el('div','wrap'),b=el('div','b'),who=el('p','who'),o=m.re&&S.messages.find(x=>x.id===m.re);
+ const does={ask:' asks the lead for proof',proof:m.guess?' cannot prove this':' shows the proof',settle:m.ok?' accepts this':' does not accept this',draft:' wrote a draft of the result'}[m.type],own=m.type==='idea'||m.type==='vote'||m.changed||!!does,run=!own&&last?.dataset.from===m.from&&!last.matches('.idea,.poll');if(run)last.classList.remove('end');
+ const w=el('article',`m end${run?'':' start'}${m.type==='idea'?' idea':m.type==='vote'?' poll':''}${m.type==='ask'||m.guess&&m.type==='proof'||m.type==='settle'&&!m.ok?' open':m.type==='settle'?' ok':''}${m.from==='you'?' mine':''}${fresh?' new':''}`),col=el('div','col'),wrap=el('div','wrap'),b=el('div','b'),who=el('p','who'),o=m.re&&S.messages.find(x=>x.id===m.re);
  w.id=(m.type==='vote'?'v-':'m')+(m.type==='vote'?m.from:m.id);w.dataset.from=m.from;w.dataset.to=m.to??'';w.dataset.at=m.at;w.style.setProperty('--c',A[m.from].colour);wrap.title=time(m.at);
- who.append(el('b','',name(m.from)),m.changed?` changed ${({woman:'her',man:'his'})[A[m.from].gender]??'their'} mind`:m.type==='idea'?' has an idea':m.type==='vote'?' voted':o?' replied to '+(o.from===m.from?'themselves':o.from==='you'?'you':name(o.from)):m.to&&m.to!=='all'?' to '+name(m.to):'');col.append(who);
+ who.append(el('b','',name(m.from)),m.changed?` changed ${({woman:'her',man:'his'})[A[m.from].gender]??'their'} mind`:m.type==='idea'?' has an idea':m.type==='vote'?' voted':does?does:o?' replied to '+(o.from===m.from?'themselves':o.from==='you'?'you':name(o.from)):m.to&&m.to!=='all'?' to '+name(m.to):'');col.append(who);
  if(m.type==='vote')ballot(w,m.from,b);
  else{if(o){const q=el('button','q');q.append(el('span','',(run||m.changed||own?name(o.from)+': ':'')+(o.title??o.text)));q.onclick=()=>jump(o.id);col.append(q)}
   if(m.title)b.append(el('h3','',m.title));b.append(m.text);
-  if(m.guess)b.append(el('span','guess','A guess, not checked'));
+  if(m.guess&&!does)b.append(el('span','guess','A guess, not checked'));
   if(/^https?:\/\//.test(m.url??''))b.append(link(m.url,new URL(m.url).hostname.replace(/^www\./,'')))}
  wrap.append(b);if(!SAVED&&m.type!=='vote')wrap.append(actions(m,wrap));col.append(wrap);if(m.type!=='vote')col.append(el('div','rx'));w.append(face(m.from),col);w.hidden=!!only&&m.from!==only&&m.to!==only;feed.append(w)};
 const actions=(m,wrap)=>{const a=el('div','act'),r=button('react','React'),t=button('reply','Reply'),shut=()=>wrap.querySelector('.pick')?.remove();
@@ -144,19 +144,19 @@ const profile=(k)=>{person=k;$('person').hidden=!k;$('home').hidden=!!k;$('close
  const a=A[k],d=el('dl'),b=el('button','',`Show only ${a.name}’s messages`);b.onclick=()=>{profile('');info(false);filter(k)};
  for(const[x,label]of[['personality','Personality'],['influence','Shaped by'],['believes','Believed at the start'],['change','Could change their mind'],['blindspot','Tends to miss']])if(a[x])d.append(el('dt','',label),el('dd','',a[x]));
  $('person').replaceChildren(face(k),el('h2','',a.name),el('p','',[a.age,a.gender].filter(Boolean).join(', ')),el('p','',a.job),d,b);$('panel').scrollTop=0};
-const sides=()=>{const M=S.messages,now=M.filter(m=>m.type==='round').length,all=S.members.length*5,v=voted(),busy=[];
+const sides=()=>{const M=S.messages,now=M.filter(m=>m.type==='round').length,voters=S.members.filter(m=>m.checks!=='lead').length,all=voters*5,v=voted(),busy=[];
  $('people').replaceChildren(...[...S.members.map(m=>m.id),'lead'].map(k=>{const[st,text]=stateOf(k),b=el('button','item'),d=el('div');if(st==='working')busy.push([k,text]);d.append(el('b','',A[k].name),el('p','',A[k].job));b.append(face(k),d);if(!['idle','waiting'].includes(st))b.append(el('small',st==='working'?'busy':'',st));b.onclick=()=>profile(k);return b}));
  $('sub').textContent=busy.length?(busy.length>1?busy.length+' members are working':name(busy[0][0])+' is working'):`${S.rounds[now-1]?S.rounds[now-1]+', ':''}${S.members.length} members`;
  $('rounds').replaceChildren(...S.rounds.flatMap((r,i)=>[i?', ':'',i===now-1?el('b','',r):r]));
  const T=$('typing'),text=busy.length?`${busy.map(([k])=>name(k)).join(', ')}${busy.length===1&&busy[0][1]?': '+busy[0][1]:''}`:'';T.hidden=!busy.length||!!SAVED;if(T.dataset.text!==text){T.dataset.text=text;const d=el('span','dots');d.append(el('i'),el('i'),el('i'));T.replaceChildren(...busy.slice(0,3).map(([k])=>face(k)),d,el('span','',text))}
  if(S.tally.length)$('ideas').replaceChildren(...S.tally.map(i=>{const n=Object.keys(i.votes).length,win=v&&i.total===S.tally[0].total,b=el('button','item'+(win?' win':'')),d=el('div'),r=el('div','votes');b.append(n?el('span','big',i.total):face(i.by));
-  d.append(el('b','',i.title),el('p','',`${name(i.by)}’s idea${win?(S.tally[1]?.total===i.total?', first together':', the winner'):v||!n?'':`, ${n} of ${S.members.length} voted`}`));for(const[k,x]of Object.entries(i.votes)){const p=el('span','',x.score);p.title=`${name(k)}: ${x.score} of 5`;p.prepend(face(k));r.append(p)}if(n)d.append(r);b.append(d);b.onclick=()=>jump(M.findLast(m=>m.type==='idea'&&m.idea===i.id).id);return b}));
+  d.append(el('b','',i.title),el('p','',`${name(i.by)}’s idea${win?(S.tally[1]?.total===i.total?', first together':', the winner'):v||!n?'':`, ${n} of ${voters} voted`}`));for(const[k,x]of Object.entries(i.votes)){const p=el('span','',x.score);p.title=`${name(k)}: ${x.score} of 5`;p.prepend(face(k));r.append(p)}if(n)d.append(r);b.append(d);b.onclick=()=>jump(M.findLast(m=>m.type==='idea'&&m.idea===i.id).id);return b}));
  if(S.notes.length)$('notes').replaceChildren(el('h2','','Notes'),...S.notes.map(f=>link('notes/'+f,name(f.replace(/\.md$/,'')))));
  for(const m of M)if(m.type==='idea'){const b=$('m'+m.id)?.querySelector('.b'),f=S.sketches.find(x=>x.startsWith('idea-'+m.idea+'.')&&/\.(png|jpg|webp|svg)$/.test(x)),i=S.tally.find(x=>x.id===m.idea);if(!b)continue;
   if(f&&!b.querySelector('img')){const l=link('sketches/'+f,''),p=el('img');p.src=l.href;p.alt='Drawing of '+m.title;l.append(p);b.append(l)}
   if(v){let s=b.querySelector('.score');if(!s){s=el('button','score');s.onclick=()=>{profile('');document.body.classList.remove('shut');if(!wide())info(true);$('panel').scrollTop=0}}s.textContent=`${i.total} of ${all} points${i.total===S.tally[0].total?', the winner':''}`;b.append(s)}}};
 
-const start=()=>{A={lead:{name:'Lead',job:'Runs the rounds and checks the facts. Does not vote.',colour:'#3F4654',look:lookOf('lead',{hair:'side',colour:3,skin:0,glasses:true,beard:false,wears:'blazer',...S.lead?.look},{age:55})},you:{name:'You',job:'',colour:'#4052F5',look:lookOf('you',{hair:'short'})}};
+const start=()=>{A={lead:{name:'Lead',job:'Runs the rounds and must prove what they say. Does not vote.',colour:'#3F4654',look:lookOf('lead',{hair:'side',colour:3,skin:0,glasses:true,beard:false,wears:'blazer',...S.lead?.look},{age:55})},you:{name:'You',job:'',colour:'#4052F5',look:lookOf('you',{hair:'short'})}};
  S.members.forEach((m,i)=>A[m.id]={...m,colour:/^#[0-9a-f]{6}$/i.test(m.colour??'')?m.colour:PANEL[i%PANEL.length],look:lookOf(m.id,m.look,m)});
  document.title=$('title').textContent=S.title;$('question').textContent=S.question;$('foot').hidden=!!SAVED;$('stack').replaceChildren(...S.members.slice(0,3).map(m=>face(m.id)))};
 const draw=(next)=>{const old=S&&JSON.stringify([S.messages.length,S.notes,S.sketches]);S=next;if(first)start();if(S.messages.length<shown)return location.reload();
