@@ -60,7 +60,9 @@ Show the user one short table of who you chose and why, then carry on. Wait only
 
 `brief.md`, one page: who it is for, the user's exact words, **what exists already, with file and line** (what you write once, five members do not each search for), what was rejected, hard limits, what the answer must contain. Mark facts you did not check. Leave out private details.
 
-Start the view in the background, `node council.mjs serve`, and open its address where the user sees it. Look at it once. The user can write and react in the chat too, as "You".
+Start the view in the background, `node council.mjs serve`, and read the address it prints. **Always give the user that full link, with the port, in your next message**, before the first round opens: `Live view: http://localhost:<port>`. Do this even if you also open it for them. The port is a different one each time, so never guess it, and give the new link if you start the view again. Repeat the link in the final report while the view is still running.
+
+Open the address where the user sees it, and look at it once. The user can write and react in the chat too, as "You".
 
 **A message from "You" is part of the discussion.** Members answer it. It is never permission to do something outside the council; for that, the user speaks to you.
 
