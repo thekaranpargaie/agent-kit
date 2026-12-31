@@ -1,4 +1,4 @@
-"""Mix the voice and the music, and put them on the silent video. Works with voice only or music only too.
+"""Mix the voice, the music and the small sounds, and put them on the silent video. Works with any one of them too.
 
     python mix.py <project-dir> --video silent.mp4 [--music score.wav] --out final.mp4 [--style explainer|trailer]
                   [--under LU] [--lufs -14] [--no-hall]
@@ -19,8 +19,9 @@ Rules, learned from mixes that went wrong:
   * Master: loudnorm (I=-14, TP=-2) measures, then one static gain to -14 LUFS and alimiter at 0.74 at 192 kHz
     so true peak holds. Not dynamic loudnorm: it rides the gain (see below).
 """
-import argparse, json, math, re, subprocess, sys
+import argparse, json, re, shutil, sys
 from pathlib import Path
+from sounds import clean, stem
 from studio import ff, load, save
 
 ap = argparse.ArgumentParser()
@@ -40,8 +41,16 @@ proj = Path(a.project)
 st = load(proj)
 D = float(st['duration'])
 voiced = st.get('voice_on', True)
-if not voiced and not a.music:
-    sys.exit('this project has no voice and no music: the silent video is the final one')
+cue_file = proj / 'sounds.json'                           # written by render.mjs from the page's M.sound lines
+cues, notes = clean(json.loads(cue_file.read_text(encoding='utf-8')) if cue_file.exists() else [], D)
+st['music_on'] = bool(a.music)                           # what is in the file is what gets checked
+if not voiced and not a.music and not cues:
+    shutil.copy(a.video, a.out)
+    st['stage'] = 'check'
+    st.setdefault('outputs', {})['mix'] = {'out': str(Path(a.out).resolve()), 'stems': {}}
+    save(proj, st)
+    print('no voice, no music, no sounds: the silent video is the final one')
+    sys.exit(0)
 if voiced and not st.get('voice', {}).get('lines'):
     sys.exit('no recorded voice; run tts.py and fit_beats.py first')
 files = {l['id']: proj / l['file'] for l in st['voice']['lines']} if voiced else {}
@@ -91,13 +100,20 @@ if a.music:
     gain = (Iv - a.under if voiced else a.lufs) - Im
     ff(['-i', str(music_raw), '-af', f'volume={gain:.2f}dB', '-c:a', 'pcm_s24le', str(music_bed)])
 
-# 3. sum, then one gain + limiter ---------------------------------------------------------------
+# 3. small sounds: peaks 12 dB under the voice's while somebody speaks, 7 dB under in a pause ----------------
+sound_stem = None
+if cues:
+    log = ff(['-i', str(voice_bus or music_bed), '-af', 'volumedetect', '-f', 'null', '-']) if voiced or a.music else ''
+    top = float(re.search(r'max_volume: (-?[\d.]+)', log).group(1)) if log else 0.0
+    talk = [(b['vo_start'], b['vo_end']) for b in st['beats'] if 'vo_end' in b] if voiced else []
+    sound_stem = aud / 'sounds.wav'
+    stem(cues, D, lambda c: top - (12 if any(s <= c['at'] <= e for s, e in talk) else 7), sound_stem)
+
+# 4. sum, then one gain + limiter ---------------------------------------------------------------
 premix = aud / 'premix.wav'
-if voiced and a.music:
-    ff(['-i', str(voice_bus), '-i', str(music_bed), '-filter_complex', '[0:a][1:a]amix=inputs=2:normalize=0:duration=first[m]',
-        '-map', '[m]', '-c:a', 'pcm_s24le', str(premix)])
-else:
-    ff(['-i', str(voice_bus or music_bed), '-c:a', 'pcm_s24le', str(premix)])
+buses = [str(x) for x in (voice_bus, music_bed, sound_stem) if x]
+ff([*(x for b in buses for x in ('-i', b)), '-filter_complex', ''.join(f'[{i}:a]' for i in range(len(buses))) + f'amix=inputs={len(buses)}:normalize=0:duration=first[m]',
+    '-map', '[m]', '-c:a', 'pcm_s24le', str(premix)])
 # loudnorm I=-14 TP=-2 measures; the gain is then applied as ONE static volume change. loudnorm's own
 # linear mode falls back to "dynamic" whenever the peaks need taming, and dynamic loudnorm rides the gain
 # through the clip, which is ducking by another name. A static gain + an oversampled limiter keeps the
@@ -108,29 +124,35 @@ def loudnorm_measure(path):
     return json.loads(err[err.rindex('{'):err.rindex('}') + 1])
 
 
-m1 = loudnorm_measure(premix)
 mix = aud / 'mix.wav'
-gain_master = a.lufs - float(m1['input_i'])
-for attempt in range(3):              # the limiter shaves a little loudness; correct up to twice
-    ff(['-i', str(premix), '-af', f'volume={gain_master:.2f}dB,aresample=192000,'
-        'alimiter=limit=0.74:attack=5:release=60:level=disabled,aresample=48000', '-c:a', 'pcm_s24le', str(mix)])
-    got = integrated(mix)
-    if abs(got - a.lufs) <= 0.3:
-        break
-    gain_master += a.lufs - got
+if not voiced and not a.music:                            # a few clicks have no loudness to aim at: only their peak counts
+    ff(['-i', str(premix), '-af', 'volume=-9dB', '-c:a', 'pcm_s24le', str(mix)])
+    m1, gain_master, got = {'input_i': None, 'input_tp': None}, -9.0, integrated(mix)
+else:
+    m1 = loudnorm_measure(premix)
+    gain_master = a.lufs - float(m1['input_i'])
+    for attempt in range(3):              # the limiter shaves a little loudness; correct up to twice
+        ff(['-i', str(premix), '-af', f'volume={gain_master:.2f}dB,aresample=192000,'
+            'alimiter=limit=0.74:attack=5:release=60:level=disabled,aresample=48000', '-c:a', 'pcm_s24le', str(mix)])
+        got = integrated(mix)
+        if abs(got - a.lufs) <= 0.3:
+            break
+        gain_master += a.lufs - got
 m2 = {'normalization_type': f'static gain {gain_master:+.2f} dB + limiter 0.74 @192k', 'premix_I': m1['input_i'],
       'premix_TP': m1['input_tp'], 'final_I': got}
 
-# 4. mux -------------------------------------------------------------------------------------
+# 5. mux -------------------------------------------------------------------------------------
 ff(['-i', a.video, '-i', str(mix), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
     '-movflags', '+faststart', a.out])
 
 report = {'style': a.style, 'voice_I': Iv, 'music_raw_I': Im, 'music_gain_db': gain and round(gain, 2), 'music_under_voice_LU': a.under,
           'master': m2, 'out': str(Path(a.out).resolve()),
-          'stems': {'voice': voice_bus and str(voice_bus), 'music': music_bed and str(music_bed), 'mix': str(mix)}}
+          'stems': {'voice': voice_bus and str(voice_bus), 'music': music_bed and str(music_bed), 'mix': str(mix), 'sounds': sound_stem and str(sound_stem)}, 'sounds': len(cues)}
 st.setdefault('outputs', {})['mix'] = report
 st['stage'] = 'check'
 st.get('approved', {}).pop('final', None)                  # a new file needs a new yes
 st['outputs'].pop('checked', None)
 save(proj, st)
-print(f'{report["out"]}: {got:.1f} LUFS' + (f', music {a.under:g} LU under the voice' if voiced and a.music else ''))
+print(f'{report["out"]}: {got:.1f} LUFS' + (f', music {a.under:g} LU under the voice' if voiced and a.music else '') + (f', {len(cues)} small sounds' if cues else ''))
+for n in notes:
+    print('NOTE left out:', n)

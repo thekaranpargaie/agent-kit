@@ -1,4 +1,4 @@
-"""Record one WAV per line with edge-tts, trim the silence, measure it.
+"""Record one WAV per line with edge-tts, trim the silence, measure it, and keep the time of every word.
 
     python tts.py <project-dir> --audition [--voices a,b] [--rate=-10%]     the longest line in each voice, in vo-audition/,
                                                       with the length the whole video would have; the project keeps the speed
@@ -15,9 +15,9 @@ openings only; under a friendly explainer it sounds heavy.
 
 The words of the script go to Microsoft's free read-aloud service. Nothing else leaves this computer.
 """
-import argparse, copy, json, subprocess, sys
+import argparse, copy, json, re, subprocess, sys
 from pathlib import Path
-from studio import approved, ff, lay_out, load, save, seconds, speak as service, voice_python, words
+from studio import HEAD, approved, ff, lay_out, load, save, seconds, speak as service, spoken, voice_python, words
 
 argv, i = [], 1
 while i < len(sys.argv):                       # accept "--rate -10%" as well as "--rate=-10%"
@@ -38,7 +38,7 @@ a = ap.parse_args(argv)
 STYLES = {'explainer': {'voice': 'en-US-AndrewNeural', 'rate': '-4%', 'pitch': '+0Hz'},
           'trailer': {'voice': 'en-US-ChristopherNeural', 'rate': '-14%', 'pitch': '-12Hz'}}
 SAMPLES = {'en': 'en-US-AndrewNeural,en-US-EmmaNeural', 'hi': 'hi-IN-SwaraNeural,hi-IN-MadhurNeural'}
-TRIM = ('silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,areverse,'
+TRIM = (f'silenceremove=start_periods=1:start_threshold=-50dB:start_silence={HEAD},areverse,'
         'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.06,areverse')
 DEEPEN = ',asetrate=24000*0.93,aresample=48000,atempo=1.0752'
 KEYS = ('voice', 'rate', 'pitch')
@@ -53,6 +53,16 @@ def speak(text, voice, rate, pitch, out):
 def trimmed(mp3, wav, deep=False):
     ff(['-v', 'error', '-i', mp3, '-af', 'aresample=24000,' + TRIM + (DEEPEN if deep else '') + ',aresample=48000', '-ac', '1', '-ar', '48000', wav])
     return seconds(wav)
+
+
+def on_the_sound(marks, wav):
+    """The service's times drift by up to a tenth of a second. Where a word follows a real pause, the recording knows better."""
+    log = ff(['-i', wav, '-af', 'silencedetect=n=-40dB:d=0.2', '-f', 'null', '-'])
+    begins = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)]
+    off = [min((b - m[1] for b in begins), key=abs) for p, m in zip(marks, marks[1:]) if begins and m[1] - p[2] > 0.15]
+    off = sorted(x for x in off if abs(x) < 0.25)
+    shift = off[len(off) // 2] if off else 0.0
+    return [[w, round(max(0.0, s + shift), 3), round(e + shift, 3)] for w, s, e in marks]
 
 
 proj, st = Path(a.project), load(a.project)
@@ -120,13 +130,19 @@ for ln in lines:
         use = {k: getattr(a, k) or who.get(k) or prev.get(k) or base[k] for k in KEYS} if only else {k: who.get(k) or base[k] for k in KEYS}
         speak(ln['text'], use['voice'], use['rate'], use['pitch'], vo / f'{lid}.mp3')
         trimmed(vo / f'{lid}.mp3', wav, style == 'trailer')
-        (vo / f'{lid}.natural.wav').unlink(missing_ok=True)      # align_phrases.py must start from this take, not an older one
     else:
         use = {k: prev.get(k) or base[k] for k in KEYS}
         if prev.get('text', ln['text']) != ln['text']:
             sys.exit(f'{lid}: the words changed but the recording did not. Add it: --only {",".join(sorted(only | {lid}))}')
     dur = round(seconds(wav), 3)
-    out.append({'id': lid, 'text': ln['text'], 'file': f'vo/{lid}.wav', 'duration': dur, **use})
+    marks = spoken(vo / f'{lid}.jsonl')
+    marks = on_the_sound(marks, wav)
+    if marks and (marks[-1][1] > dur - 0.05 or abs(marks[-1][2] - (dur - 0.06)) > 0.4):        # the last word ends about where the sound does; soft endings fade early
+        print(f'NOTE {lid}: its word times are {marks[-1][2] - dur + 0.06:+.2f} s off the sound, so they are not used')
+        marks = []
+    out.append({'id': lid, 'text': ln['text'], 'file': f'vo/{lid}.wav', 'duration': dur, **use, 'words': marks})
+    if not marks and not ((vo / f'{lid}.jsonl').exists() and (vo / f'{lid}.jsonl').stat().st_size):
+        print(f'NOTE {lid}: no word times came back, so M.at() estimates. An update of edge-tts brings them: project.py tools <dir> --install, after a yes')
     print(f'{lid:5}{dur:7.2f} s  {len(ln["text"].split()) / dur * 60:4.0f} words a minute  {ln["text"][:70]}')
 print(f'{sum(words(l["text"]) for l in out) / sum(l["duration"] for l in out) * 60:.0f} words a minute while speaking, pauses not counted')
 main = {k: old.get(k) or base[k] for k in KEYS} if only else base      # a redo of some lines does not change the project's voice
@@ -134,4 +150,4 @@ st['voice'] = {'style': style, **main, 'lines': out}
 st['stage'] = 'voice'
 save(proj, st)
 (vo / 'timings.json').write_text(json.dumps(st['voice'], indent=2, ensure_ascii=False), encoding='utf-8')
-print('next:', 'align_phrases.py --all, then fit_beats.py' if st.get('anchors') else 'fit_beats.py')
+print('next: fit_beats.py, captions.py')

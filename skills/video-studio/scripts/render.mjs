@@ -6,11 +6,12 @@
 //   node render.mjs <project-dir> --stills 1.5,8    full-size stills: stills/still-1.5.jpg
 //   node render.mjs <project-dir>                   every frame: frames/00000.jpg ...
 //   node render.mjs <project-dir> --range 12,15     only these seconds again, the other frames stay
+//   node render.mjs <project-dir> --sounds          only sounds.json, the list of M.sound; every other way writes it too
 // Options: --html index.html  --workers N  --modules <folder that has node_modules/puppeteer-core>
 //
 // --look reports text that is too small, on screen too short, outside the frame, overlapping or too close in colour to
-// what is behind it. It cannot see words
-// inside a canvas or a picture, and it does not judge beauty: look at the sheets too.
+// what is behind it, and headlines that never move. It cannot see words inside a canvas or a picture, and it does not judge
+// beauty: look at the sheets too.
 //   data-decor     texture nobody has to read (it is listed, so do not hide the story there)
 //   data-caption   captions: they follow the voice, so their reading time is not checked
 //   data-peak      what must be seen at the peak ("peak" in the project file): its size and colour are compared with what is behind it
@@ -19,36 +20,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { finder, stop } from './browser.mjs';
 
 const argv = process.argv.slice(2), VALUE = ['stills', 'range', 'html', 'workers', 'modules'];
 const opt = (name) => { const i = argv.indexOf('--' + name); return i < 0 ? undefined : VALUE.includes(name) ? argv[i + 1] : true; };
 const project = path.resolve(argv.find((x, i) => !x.startsWith('--') && !VALUE.includes((argv[i - 1] ?? '').slice(2))) ?? '.');
 const html = path.resolve(project, opt('html') ?? 'index.html');
-const stop = (code, why) => { console.error(why); process.exit(code); };
 if (!fs.existsSync(html)) stop(1, 'no such file: ' + html);
 const stateFile = path.join(project, 'video-project.json');
 const st = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const CHROME = process.env.CHROME_PATH ?? JSON.parse(fs.readFileSync(path.join(here, 'browsers.json'), 'utf8'))
-  .map((f) => f.replace('LOCALAPPDATA', process.env.LOCALAPPDATA ?? '-').replace('HOME', os.homedir())).find((f) => fs.existsSync(f));
-if (!CHROME) stop(3, 'Neither Chrome nor Edge was found. Set CHROME_PATH, or ask the user to install one.');
-let puppeteer;
-for (const folder of [opt('modules'), project, path.join(os.homedir(), '.video-studio')]) {
-  if (puppeteer || !folder) continue;
-  try { puppeteer = (await import(pathToFileURL(createRequire(path.join(path.resolve(folder), 'package.json')).resolve('puppeteer-core')).href)).default; } catch { /* not in this folder */ }
-}
-if (!puppeteer) stop(3, 'puppeteer-core is not installed. Run project.py tools and follow what it says.');
+const { launch, close } = await finder([opt('modules'), project]);
 
-const browsers = [];
-const quit = async (code, why) => { await Promise.allSettled(browsers.map((b) => b.close())); if (why) console.error(why); process.exit(code); };
+const quit = async (code, why) => { await close(); if (why) console.error(why); process.exit(code); };
 
 /** A browser with the page loaded and ready. Its problems stop the run at once, not after the last frame. */
 const open = async () => {
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--force-color-profile=srgb', '--hide-scrollbars'] });
-  browsers.push(browser);
+  const browser = await launch();
   const page = await browser.newPage(), bad = [];
   page.on('pageerror', (e) => bad.push(e.message ?? String(e)));
   page.on('requestfailed', (r) => bad.push('not loaded: ' + r.url()));
@@ -69,7 +59,7 @@ const open = async () => {
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
   const fonts = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family));
   if (fonts.length) await quit(2, 'fonts not loaded: ' + fonts.join(', '));
-  const shoot = (file) => page.screenshot({ ...(file ? { path: file } : {}), type: 'jpeg', quality: 95, clip: { x: 0, y: 0, width, height } });
+  const shoot = (file) => page.screenshot({ ...(file ? { path: file } : {}), type: 'jpeg', quality: 95, captureBeyondViewport: false });   // the frame is the viewport: a third faster, same picture
   return { page, seek, shoot, video: { ...video, width, height } };
 };
 
@@ -152,6 +142,7 @@ const look = async ({ page, seek, shoot, video }, draft) => {
   const note = (kind, key, line) => { const k = notes.get(kind) ?? new Map(); notes.set(kind, k); if (!k.has(key)) k.set(key, line); };
   const runs = new Map(), short = (s) => `"${s.length > 46 ? s.slice(0, 44) + '…' : s}"`, name = (t) => (beats.findLast((b) => t >= b.start - 0.001) ?? beats[0]).id;
   let canvas = false;
+  const heads = new Map();
   const end = (r, typing) => {
     const count = r.text.split(/\s+/).length, need = Math.max(1.5, 0.4 * count), have = r.last - r.first + step;
     if (!typing && !r.caption && have + step < need && /\p{L}/u.test(r.text)) note('too short', r.text, `${r.beat} ${short(r.text)} is up for ${have.toFixed(1)} s, reading it takes ${need.toFixed(1)} s`);
@@ -209,19 +200,29 @@ const look = async ({ page, seek, shoot, video }, draft) => {
     const style = await page.addStyleTag({ content: NO_WORDS }), bare = Buffer.from(await shoot()).toString('base64');
     await style.evaluate((s) => s.remove());
     const contrast = await page.evaluate(CONTRAST, 'data:image/jpeg;base64,' + bare, groups);
+    const top = groups.filter((g) => !g.decor && !g.caption && g.size >= story).sort((x, y) => y.size - x.size)[0];
+    if (top) { const [l, u, r, d] = top.box; heads.set(b.id, { text: top.text, place: `${['left', 'middle', 'right'][Math.min(2, Math.floor((l + r) / 2 / video.width * 3))]} ${['top', 'centre', 'bottom'][Math.min(2, Math.floor((u + d) / 2 / video.height * 3))]}`, left: l, top: u }); }
     for (const [i, g] of groups.entries()) {
       const [l, u, r, d] = g.box;
+      if (draft && !g.decor && g.size < min - 0.5) note('too small', g.text, `${b.id} ${short(g.text)} is ${Math.round(g.size)} px, the least is ${min}`);
       if (!g.decor && contrast[i] < (g.size >= 60 ? 3 : 4.5)) note('hard to read against the picture', g.text, `${b.id} ${short(g.text)} at ${t.toFixed(1)} s: contrast ${contrast[i].toFixed(1)}, the least is ${g.size >= 60 ? 3 : 4.5}. Move the words or put a shade behind them`);
       if (l < -4 || u < -4 || r > video.width + 4 || d > video.height + 4) note('cut off', g.text, `${b.id} ${short(g.text)} leaves the frame at ${t.toFixed(1)} s`);
       for (const h of groups.slice(i + 1)) {
         const w = Math.min(r, h.box[2]) - Math.max(l, h.box[0]), v = Math.min(d, h.box[3]) - Math.max(u, h.box[1]);
         const least = Math.min((r - l) * (d - u), (h.box[2] - h.box[0]) * (h.box[3] - h.box[1]));
-        if (draft && g.size < min - 0.5) note('too small', g.text, `${b.id} ${short(g.text)} is ${Math.round(g.size)} px, the least is ${min}`);
         if (w > 0 && v > 0 && w * v > least * 0.15) note('overlap', g.text + '|' + h.text, `${b.id} ${short(g.text)} and ${short(h.text)} at ${t.toFixed(1)} s`);
       }
     }
   }
-  for (const kind of ['peak', 'cut off', 'overlap', 'hard to read against the picture', 'too small', 'too short', 'small on a phone held upright']) {
+  let row = [];
+  for (const b of beats) {                                  // the same place again and again is what makes a video look like slides
+    const h = heads.get(b.id), before = row.at(-1);
+    if (!h) continue;
+    if (before && h.text === before.text) continue;
+    row = before && Math.abs(h.left - before.left) < video.width * 0.04 && Math.abs(h.top - before.top) < video.height * 0.06 ? [...row, h] : [h];
+    if (row.length === 3 && !draft) note('same layout', h.place, `three headlines in a row start in one place (${h.place}), up to ${b.id}. Move the words, or let the picture speak`);
+  }
+  for (const kind of ['same layout', 'peak', 'cut off', 'overlap', 'hard to read against the picture', 'too small', 'too short', 'small on a phone held upright']) {
     const k = [...(notes.get(kind)?.values() ?? [])];
     if (k.length) console.log(`WARN ${kind}: ${k.length}\n` + k.slice(0, 6).map((x) => '  ' + x).join('\n') + (k.length > 6 ? `\n  ... and ${k.length - 6} more of this kind` : ''));
   }
@@ -241,6 +242,11 @@ const look = async ({ page, seek, shoot, video }, draft) => {
 };
 
 const first = await open(), { video } = first;
+{ // the sounds the page named while it loaded: one list, written by one browser, for mix.py
+  const cues = await first.page.evaluate(() => window.SOUNDS ?? []);
+  fs.writeFileSync(path.join(project, 'sounds.json'), JSON.stringify(cues));
+  if (opt('sounds')) { console.log(`${cues.length} sounds in sounds.json`); await quit(0); }
+}
 if (opt('look') || opt('draft')) { await look(first, !!opt('draft')); await quit(0); }
 if (opt('stills')) {
   const dir = path.join(project, 'stills');
@@ -259,6 +265,7 @@ if (opt('range')) {
   const [s, e] = String(opt('range')).split(',').map(Number);
   if (!(s >= 0 && e > s)) await quit(1, '--range needs two seconds, like 12,15');
   [from, to] = [Math.floor(s * video.fps), Math.min(total, Math.ceil(e * video.fps))];
+  if (from >= to) await quit(1, `--range ${s},${e} is outside the video, which lasts ${video.duration} s`);
 }
 /** Runs in the page: soft edges and blur may come out a shade different each time; anything more is a real difference. */
 const SAME = async (one, two) => {
@@ -269,18 +276,19 @@ const SAME = async (one, two) => {
   return far < 30;
 };
 // The same time must give the same picture whichever frame came before; only then may several browsers share the work.
+let workers = Math.max(1, +(opt('workers') ?? Math.min(8, Math.floor(os.cpus().length / 2), Math.floor((process.platform === 'darwin' ? os.totalmem() / 3 : os.freemem()) / 6e8))) || 1);      // about 600 MB each
+workers = Math.min(workers, Math.ceil((to - from) / 30));
+const others = Promise.all(Array.from({ length: workers - 1 }, open));
 const probe = [0.15, 0.4, 0.65, 0.9].map((k) => Math.round(k * total) / video.fps), forward = [];
-const still = async () => 'data:image/png;base64,' + Buffer.from(await first.page.screenshot({ type: 'png' })).toString('base64');
+const still = async () => 'data:image/jpeg;base64,' + Buffer.from(await first.shoot()).toString('base64');
 for (const t of probe) { await first.seek(t); forward.push(await still()); }
 let steady = true;
 for (let i = probe.length - 1; i >= 0; i--) { await first.seek(probe[i]); const again = await still(); steady &&= again === forward[i] || await first.page.evaluate(SAME, again, forward[i]); }
-let workers = Math.max(1, +(opt('workers') ?? Math.min(4, Math.floor(os.cpus().length / 2))) || 1);
 if (!steady) { console.log('WARN the same second gives different pictures depending on what came before (state or unseeded chance in the page). One browser is used; fix the page.'); workers = 1; }
-workers = Math.min(workers, Math.ceil((to - from) / 30));
 
 fs.mkdirSync(dir, { recursive: true });
 if (!opt('range')) for (const f of fs.readdirSync(dir)) if (f.endsWith('.jpg')) fs.unlinkSync(path.join(dir, f));
-const began = Date.now(), crew = [first, ...await Promise.all(Array.from({ length: workers - 1 }, open))], share = Math.ceil((to - from) / workers);
+const began = Date.now(), crew = [first, ...(workers > 1 ? await others : [])], share = Math.ceil((to - from) / workers);
 let done = 0, told = 0;
 await Promise.all(crew.map(async (w, n) => {
   for (let i = from + n * share; i < Math.min(to, from + (n + 1) * share); i++) {

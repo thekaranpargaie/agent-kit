@@ -2,7 +2,7 @@
 
     python check.py <project-dir> <final.mp4> [--lufs -14] [--min-gap 6] [--max-gap 18]
 
-  format     H.264, yuv420p, tv range, the right size, frames = length x fps
+  format     H.264, yuv420p, tv range, the right size, the right number of frames and seconds
   loudness   within 1 LU of the target, true peak at most -1.5 dBTP
   music      6 to 18 dB under the voice on every line, and no hole in it
   captions   captions.srt exists and ends before the video does
@@ -34,8 +34,8 @@ def rec(name, passed, detail):
     print(f'{"ok  " if passed else "FAIL"} {name:20} {detail}')
 
 
-r = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-show_entries',
-                    'stream=codec_type,codec_name,width,height,pix_fmt,color_range,nb_read_frames', '-of', 'json', a.video],
+r = subprocess.run(['ffprobe', '-v', 'error', '-count_packets', '-show_entries',
+                    'stream=codec_type,codec_name,width,height,pix_fmt,color_range,nb_read_packets,duration', '-of', 'json', a.video],
                    capture_output=True, text=True)
 if r.returncode:
     sys.exit(f'cannot read {a.video}: {r.stderr.strip()}')
@@ -44,7 +44,8 @@ v = next(s for s in streams if s['codec_type'] == 'video')
 sound = any(s['codec_type'] == 'audio' for s in streams)
 rec('format', v['codec_name'] == 'h264' and v['pix_fmt'] == 'yuv420p' and v.get('color_range') == 'tv', f'{v["codec_name"]} {v["pix_fmt"]} {v.get("color_range")}')
 rec('size', (v['width'], v['height']) == (W, H), f'{v["width"]}x{v["height"]}, want {W}x{H}')
-rec('frames', int(v['nb_read_frames']) == round(D * FPS), f'{v["nb_read_frames"]}, want {round(D * FPS)}')
+rec('frames', int(v['nb_read_packets']) == round(D * FPS), f'{v["nb_read_packets"]}, want {round(D * FPS)}')
+rec('length', abs(float(v['duration']) - D) < 0.1, f'{float(v["duration"]):.2f} s, want {D:.2f}')
 
 
 def rms(path, s, d):
@@ -60,7 +61,8 @@ else:
     end = log[log.rfind('Summary:'):]
     loud = float(re.search(r'I:\s+(-?[\d.]+) LUFS', end).group(1))
     peak = float(re.search(r'Peak:\s+(-?[\d.]+|-?inf) dBFS', end).group(1))
-    rec('loudness', abs(loud - a.lufs) <= 1.0, f'{loud:.1f} LUFS, want {a.lufs:g}')
+    if voice_on or music_on:
+        rec('loudness', abs(loud - a.lufs) <= 1.0, f'{loud:.1f} LUFS, want {a.lufs:g}')
     rec('true peak', peak <= -1.5, f'{peak:.1f} dBTP, at most -1.5')
     stems = st.get('outputs', {}).get('mix', {}).get('stems', {})
     music, voice = stems.get('music'), stems.get('voice')
@@ -74,7 +76,8 @@ else:
         out = {k: round(g, 1) for k, g in gaps.items() if not a.min_gap <= g <= a.max_gap}
         rec('music under voice', not out, f'{min(gaps.values()):.1f} to {max(gaps.values()):.1f} dB under' if not out else f'outside {a.min_gap:g}-{a.max_gap:g} dB: {out}')
     if music:
-        secs = [rms(music, t, 1.0) for t in range(1, int(D - 1.5))]
+        log = ff(['-i', music, '-af', 'asetnsamples=48000,astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level,ametadata=print:key=lavfi.astats.Overall.RMS_level', '-f', 'null', '-'])
+        secs = [float(x) for x in re.findall(r'Overall\.RMS_level=(-?[\d.]+|-inf)', log)][1:int(D - 1.5)]        # one number for each second
         if secs:
             mid = statistics.median(secs)
             holes = [i + 1 for i, x in enumerate(secs) if x < mid - 6]

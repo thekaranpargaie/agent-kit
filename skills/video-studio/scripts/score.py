@@ -24,7 +24,7 @@ LEVEL: the bed is meant to sit at one level. Hits are kept modest (the end-card 
 under the last line), and the build starts at 60% so the open has no hole. check.py flags any second
 more than 6 dB under the median and any line with less than 6 dB of voice over music.
 """
-import argparse, math, random, struct, sys, wave
+import argparse, array, math, os, random, subprocess, sys, wave
 
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
@@ -37,6 +37,7 @@ ap.add_argument('--bpm', type=float)
 ap.add_argument('--root', type=float)
 ap.add_argument('--seed', type=int, default=7)
 ap.add_argument('--sr', type=int, default=48000)
+ap.add_argument('--piece', help=argparse.SUPPRESS)          # from,to in samples: used by the script itself
 a = ap.parse_args()
 if a.project:
     from studio import load
@@ -61,7 +62,7 @@ if a.root is None:
 
 SR, DUR, FINAL = a.sr, a.duration, a.final
 TAU = 2 * math.pi
-random.seed(a.seed)
+random.seed(f'{a.seed}/{a.piece}')
 HITS = [float(x) for x in a.changes.split(',') if x.strip()]
 R = a.root
 semi = lambda n: R * 2 ** (n / 12)
@@ -218,23 +219,43 @@ if BRIGHT:
     render = render_bright
 
 
+if a.piece:                                              # a helper: only these samples, raw, to the one that asked
+    lo, hi = map(int, a.piece.split(','))
+    raw = array.array('d')
+    for n in range(max(0, lo - 200), hi):                # a little earlier, so the noise filters have settled
+        pair = render(n / SR, 0), render(n / SR, 1)
+        if n >= lo:
+            raw.extend(pair)
+    sys.stdout.buffer.write(raw.tobytes())
+    sys.exit(0)
+
+total = int(SR * DUR)
+crew = max(1, min(8, (os.cpu_count() or 2) // 2, total // SR))
+cuts = [total * i // crew for i in range(crew + 1)]
+me = [sys.executable, os.path.abspath(__file__), a.out, '--duration', repr(DUR), '--final', repr(FINAL), '--changes=' + ','.join(map(repr, HITS)),
+      '--style', a.style, '--bpm', repr(a.bpm), '--root', repr(a.root), '--seed', str(a.seed), '--sr', str(SR)]
+jobs = [subprocess.Popen([*me, '--piece', f'{lo},{hi}'], stdout=subprocess.PIPE) for lo, hi in zip(cuts, cuts[1:])]
+wide = array.array('d')
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(crew) as pool:                   # read them all at once, or a full pipe would make them wait for each other
+    for part in pool.map(lambda j: j.communicate()[0], jobs):
+        wide.frombytes(part)
+if len(wide) != 2 * total or any(j.returncode for j in jobs):
+    sys.exit('a part of the music could not be made')
+
 # one-pole high-pass at 250 Hz to measure what small speakers can actually reproduce
 alpha = 1.0 / (1.0 + 2 * math.pi * 250 / SR)
-hp_prev_x = hp_prev_y = 0.0
-e_all = e_hi = 0.0
-buf = bytearray()
-for n in range(int(SR * DUR)):
-    t = n / SR
-    l, r = render(t, 0), render(t, 1)
-    y = alpha * (hp_prev_y + l - hp_prev_x)
-    hp_prev_x, hp_prev_y = l, y
+px = py = e_all = e_hi = 0.0
+for l in wide[::2]:
+    py, px = alpha * (py + l - px), l
     e_all += l * l
-    e_hi += y * y
-    buf += struct.pack('<hh', int(max(-1, min(1, l * 0.9)) * 32000), int(max(-1, min(1, r * 0.9)) * 32000))
-
+    e_hi += py * py
+buf = array.array('h', (int(max(-1, min(1, x * 0.9)) * 32000) for x in wide))
+if sys.byteorder == 'big':
+    buf.byteswap()
 with wave.open(a.out, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes(bytes(buf))
+    w.writeframes(buf.tobytes())
 share = e_hi / e_all if e_all else 0
 print(f'wrote {a.out}  {DUR}s  hits={HITS} final={FINAL}  energy above 250 Hz: {share:.0%}')
 if share < 0.25:

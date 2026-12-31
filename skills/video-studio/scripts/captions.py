@@ -4,12 +4,12 @@
 
 Writes captions.srt (upload it with the video) and captions.json (and adds it to timeline.js, so the page can draw
 them with M.caption(t)). Long lines are split at sentence ends, then commas, then words: at most 2 lines of 42
-letters, 0.83 to 7 seconds. The splits snap to real pauses in the voice. With two or more speakers, every spoken
+letters, 0.83 to 7 seconds. The splits fall on the real words (or on pauses, when the voice gave no word times). With two or more speakers, every spoken
 line starts with the name. A script line may have its own "caption" text, for example Hindi in another script.
 """
 import argparse, json, re, textwrap
 from pathlib import Path
-from studio import ff, letters, load, save, write_timeline
+from studio import ff, letters, load, place_words, save, write_timeline
 
 WIDE, LINES, SHORT, LONG = 42, 2, 0.83, 7.0
 FAST = {'hi': 22}                                    # letters a second, 20 for the rest
@@ -66,6 +66,7 @@ def pauses(wav):
     return [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)]
 
 
+said = {l['id']: l.get('words') for l in st.get('voice', {}).get('lines', [])} if st.get('times') == 'recorded' else {}
 files = {l['id']: proj / l['file'] for l in st.get('voice', {}).get('lines', []) if l.get('file')}
 script = {l['id']: l for l in st['script']}
 out, warn = [], []
@@ -78,16 +79,31 @@ for b in st['beats']:
         text = f'{ln["speaker"]}: {text}'
     parts, s, e = split(text), b['vo_start'], b['vo_end']
     total, cuts, done = sum(map(letters, parts)), [s], 0
-    stops = [s + p for p in pauses(files[b['line']])] if len(parts) > 1 and b['line'] in files else []
-    for p in parts[:-1]:
+    marks = place_words(text, said.get(b['line']))              # None when the caption is not what the voice says
+    stops = [s + p for p in pauses(files[b['line']])] if not marks and len(parts) > 1 and b['line'] in files else []
+    where, pos = [], 0
+    for p in parts:
+        where.append(text.index(p, pos))
+        pos = where[-1] + len(p)
+    for n, p in enumerate(parts[:-1]):
         done += letters(p)
+        if marks:
+            cuts.append(max(s + next((m[1] for m in marks if m[0] >= where[n + 1] - 1), e - s), cuts[-1] + 0.4))
+            continue
         guess = s + (e - s) * done / total
         near = min(stops, key=lambda x: abs(x - guess), default=None)
         cut = near if near is not None and abs(near - guess) < 0.7 and near > cuts[-1] + 0.4 else guess
         cuts.append(max(cut, cuts[-1] + 0.4))
     cuts.append(max(e, cuts[-1] + 0.4))
     for i, p in enumerate(parts):
-        out.append({'start': cuts[i], 'end': cuts[i + 1], 'lines': lines_of(p), 'line': b['line'], 'speaker': ln.get('speaker')})
+        two, own, at = lines_of(p), [], where[i]
+        for n, one in enumerate(two):                    # [line of the caption, letter, length, start, end] for M.subtitle
+            at = text.index(one, at)
+            for m in marks or []:
+                if at <= m[0] < at + len(one):
+                    own.append([n, m[0] - at, len(re.match(r'\S+', text[m[0]:]).group()), round(s + m[1], 3), round(s + m[2], 3)])
+            at += len(one)
+        out.append({'start': cuts[i], 'end': cuts[i + 1], 'lines': two, 'line': b['line'], 'speaker': ln.get('speaker'), **({'words': own} if own else {})})
 for c, after in zip(out, out[1:] + [None]):          # short ones may stay longer, up to the next one
     room = (after['start'] - 0.07 if after else st['duration']) - c['start']
     c['end'] = c['start'] + max(min(c['end'] - c['start'], room), min(SHORT, room))

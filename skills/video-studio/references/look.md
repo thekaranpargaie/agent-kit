@@ -8,7 +8,7 @@ Choose one picture for the whole video: a landscape, a desk, a machine, a map, t
 
 - One `become`, `travel` or `camera` in every scene. Use the same small move at most three times in a row.
 - A turn in the story changes the whole frame: its colour, its light, or how close we are.
-- Never the same layout twice running. A headline above a row of cards: one scene in four at most.
+- Never the same layout twice running, and never three headlines in one place. A headline above a row of cards: one scene in four at most.
 - A product video: the screen is the picture. Move in until the part that matters can be read, and dim the rest.
 - Do not force a metaphor. If it needs explaining, use the thing itself.
 
@@ -31,8 +31,7 @@ Choose one picture for the whole video: a landscape, a desk, a machine, a map, t
 
 - One thing to look at, 35 to 60% of the frame's height. When the attention moves, the rest goes to 30% or leaves.
 - Three depths: far, middle, near. Separate them by light and overlap, not by shadows alone.
-- Paper and ink colours plus ONE accent, which means "look here". Red and green only for bad and good.
-- Two weights of one typeface are enough.
+- ONE accent colour, which means "look here". Red and green only for bad and good.
 - Margins of 90 px. Leave space empty; do not fill it with ornament.
 - A box appears with its contents, never empty.
 

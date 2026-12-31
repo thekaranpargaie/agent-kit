@@ -7,6 +7,7 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding='utf-8')          # Hindi and other scripts on a Windows console
 
 KIT = Path.home() / '.video-studio'                 # installed once, used by every video
+HEAD = 0.03                                         # silence kept before the first word of a recording
 LEAD, TAIL, END_LEAD = 0.2, 0.25, 0.6             # seconds before and after a spoken line; the end card waits longer
 
 
@@ -60,13 +61,13 @@ def voice_python():
 
 
 def speak(text, voice, out, rate='+0%', pitch='+0Hz', wait=90):
-    """One spoken file from the read-aloud service. Returns what went wrong, or None."""
+    """One spoken file from the read-aloud service, and its word times beside it (.jsonl). Returns what went wrong, or None."""
     py = voice_python()
     if not py:
         return 'edge-tts is not installed; run project.py tools'
     try:
-        r = subprocess.run([py, '-m', 'edge_tts', '--voice', voice, f'--rate={rate}', f'--pitch={pitch}', '--text', text, '--write-media', str(out)],
-                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=wait)
+        r = subprocess.run([py, str(Path(__file__).parent / 'say.py'), voice, rate, pitch, str(out), str(Path(out).with_suffix('.jsonl'))],
+                           input=text, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=wait)
     except subprocess.TimeoutExpired:
         return f'no answer in {wait} s'
     if r.returncode or not Path(out).exists() or not Path(out).stat().st_size:
@@ -109,6 +110,25 @@ def words(text):
 def reading(text):
     """Seconds an ordinary viewer needs for words on screen."""
     return max(1.5, 0.4 * words(text))
+
+
+def spoken(marks):
+    """Word times of a trimmed recording: [[word, start, end], ...] in seconds. The first word begins where the sound does."""
+    f = Path(marks)
+    got = [json.loads(x) for x in f.read_text(encoding='utf-8').splitlines() if x.strip()] if f.exists() else []
+    got = [w for w in got if w.get('type') == 'WordBoundary']
+    return [[w['text'], round((w['offset'] - got[0]['offset']) / 1e7 + HEAD, 3), round((w['offset'] - got[0]['offset'] + w['duration']) / 1e7 + HEAD, 3)] for w in got]
+
+
+def place_words(text, said):
+    """Where each spoken word stands in the text: [[letter, start, end], ...]. None when too few are found, so nobody trusts a bad match."""
+    out, pos, low = [], 0, text.lower()
+    for word, s, e in said or []:
+        i = low.find(word.lower(), pos)
+        if 0 <= i <= pos + 40:
+            out.append([i, s, e])
+            pos = i + len(word)
+    return out if said and len(out) >= 0.9 * len(said) else None
 
 
 def line_text(st, beat):
@@ -167,12 +187,20 @@ def rhythm(st):
 
 def write_timeline(proj, st):
     """timeline.js: the page reads its times from here, so nothing is copied by hand."""
+    if st.pop('anchors', None):
+        print('NOTE this older project had "anchors". The real word times replace them: record again (tts.py), or M.at() estimates')
     proj = Path(proj)
     cap = proj / 'captions.json'
-    data = {'duration': st['duration'], 'fps': st['fps'], 'width': st['width'], 'height': st['height'],
-            'beats': [{**{k: b[k] for k in ('id', 'start', 'end', 'vo_start', 'vo_end', 'line') if k in b}, 'text': line_text(st, b)}
-                      for b in st['beats']],
-            'anchors': st.get('anchors', {}),
+    said = {l['id']: l.get('words') for l in st.get('voice', {}).get('lines', [])} if st.get('times') == 'recorded' else {}
+    beats = []
+    for b in st['beats']:
+        text = line_text(st, b)
+        one = {**{k: b[k] for k in ('id', 'start', 'end', 'vo_start', 'vo_end', 'line') if k in b}, 'text': text}
+        marks = place_words(text, said.get(b.get('line')))
+        if marks:
+            one['words'] = [[i, round(b['vo_start'] + s, 3), round(b['vo_start'] + e, 3)] for i, s, e in marks]
+        beats.append(one)
+    data = {'duration': st['duration'], 'fps': st['fps'], 'width': st['width'], 'height': st['height'], 'lang': st.get('lang', 'en'), 'beats': beats,
             'captions': json.loads(cap.read_text(encoding='utf-8')) if cap.exists() else []}
     (proj / 'timeline.js').write_text('window.TIMELINE = ' + json.dumps(data, ensure_ascii=False) + ';\n', encoding='utf-8')
 

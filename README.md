@@ -6,7 +6,7 @@ Skills I made for AI agents, in groups. Take one, or take them all. Agents will 
 |---|---|---|
 | Thinking | [`council`](skills/council) | A small council of AI agents researches a hard question, argues in a group chat and votes, while one of them makes the lead prove its claims. You watch it live, and you can join in. |
 | Writing | [`human-writing`](skills/human-writing/SKILL.md) | Writes or rewrites text so it reads like a person wrote it. |
-| Video | [`video-studio`](skills/video-studio/SKILL.md) | Makes a whole video from one request. It asks a few plain questions, shows you real pictures before the work starts, then makes the voice, the moving pictures, music and subtitles, and checks the result. |
+| Video | [`video-studio`](skills/video-studio/SKILL.md) | Makes a whole video from one request: demo, launch, explainer, moving number, greeting. It asks a few plain questions, shows you real pictures before the work starts, then makes the voice, the moving pictures, music and subtitles, and checks the result. |
 
 To see a finished council first, download [`council.html`](skills/council/example/council.html) and open it in a browser. The example is invented.
 
@@ -46,6 +46,16 @@ Copy-Item agent-kit\skills\council "$HOME\.claude\skills\" -Recurse -Force
 
 Change `council` to the name of the skill you want.
 
+## What is in video-studio
+
+- **Your real page, not a drawing of it.** For a demo it takes sharp pictures of a page running on your computer and knows where every button is, so the pointer lands on the real one.
+- **Pictures land on the word.** It knows when each word is spoken, and moves on it.
+- **One command** from the finished page to the checked film. After a change it repeats only what the change needs: moving one click sound draws no frame again.
+- **Checks before you see it**: words too small, too short or hard to read, a main moment nobody can see, numbers without a source, loudness.
+- **A folder to post from**: the video, a small one for messengers, a cover, subtitles, and words for the post. A GIF if you want one.
+
+The 10 second demo it was tested with took about 20 seconds from finished page to checked film, on a computer with 20 threads. Writing the script and drawing the page come before that and take longer.
+
 ## What each one needs
 
 - **council**: Node 18 or newer. The live view runs only on your own computer. A council uses a lot more tokens than a normal question, so keep it for decisions that matter.
@@ -57,5 +67,6 @@ Change `council` to the name of the skill you want.
 - "Ask a council whether we should …"
 - "Make this sound human: …"
 - "Make a 30 second video that explains why …"
+- "Make a demo of my app. It runs on http://localhost:3000"
 
 Today it works with Claude Code. Support for VS Code and other tools is planned.

@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>video</title>
+<style>
+  /* The plumbing is here; the look is yours. Replace the colours, the type and where the words live with the four choices in "look". */
+  :root { --back: #808080; --ink: #000; --accent: #808080; --frame: #ddd; --frame-ink: #666; }
+  * { box-sizing: border-box; margin: 0; }
+  body { overflow: hidden; position: relative; background: var(--back); color: var(--ink); font-family: system-ui, sans-serif; }
+  #world, #light, #words { position: absolute; inset: 0; }
+  #world { transform-origin: 0 0; }                         /* the one picture that changes; M.focus moves it */
+  .head { position: absolute; font-weight: 700; line-height: 1.05; }
+  .head span { display: inline-block; }
+  #cap:empty { display: none; }
+  #cap { position: absolute; white-space: pre-line; text-align: center; left: 6%; right: 6%; bottom: 6%; }
+</style>
+<div id="world"></div>
+<div id="light" data-decor></div>
+<div id="words"></div>
+<div id="cap" data-caption></div>
+<!-- <script src="shots.js"></script>   when screen.mjs took pictures -->
+<script src="timeline.js"></script>
+<script src="motion.js"></script>
+<script>
+  const T = TIMELINE, $ = (q) => document.querySelector(q), W = T.width, H = T.height;
+  document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+  $('#cap').style.fontSize = W > H ? '70px' : '48px';
+  if (H > W * 1.5) Object.assign($('#cap').style, { bottom: '36%', left: '8%', right: '19%' });      // phone apps cover the rest
+
+  // Headlines: words, when they come, when they go, where, and move: your own entrance, from "motion" in the look: (t, at, i) => ({ o, y }).
+  // Never three in a row in one place.
+  const heads = [
+    // { text: 'Four words or so', at: M.at('b1', 'word'), end: M.beat('b1').end, css: 'left:120px;top:140px;font-size:130px' },
+  ].map((h) => {
+    const el = document.createElement('div'); el.className = 'head'; el.style.cssText = h.css;
+    h.text.split(' ').forEach((w) => { const s = document.createElement('span'); s.textContent = w; el.append(s, ' '); });
+    $('#words').append(el); return { ...h, spans: [...el.children] };
+  });
+
+  // Setup: draw what stands still, take every time from M.at and M.beat, name the sounds.
+
+  M.start((t) => {
+    // The picture: everything follows from t.
+
+    for (const h of heads) h.spans.forEach((s, i) => { const m = h.at <= 0 ? { o: 1, y: 0 } : (h.move ?? M.words)(t, h.at, i); M.set(s, { o: m.o * (h.end >= T.duration ? 1 : M.gone(t, h.end - 0.2, 0.2)), y: m.y }); });
+    M.subtitle($('#cap'), t);
+  });
+</script>

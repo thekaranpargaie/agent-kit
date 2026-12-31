@@ -13,6 +13,7 @@ What goes into video-project.json before script-check:
     "facts":  [{"line": "l2", "says": "$20", "source": "the user"}]      one for every number, name or claim; made-up samples:
                                                                          "source": "illustrative", and say so on screen
     "peak":   {"beat": "b4", "word": "knocks", "shows": "what can be seen now that could not before"}
+    "look":   {"palette": "... because ...", "type": "...", "words": "where they live", "motion": "how things move"}   from the subject
     "palest": "b5"                                                       the beat with the lightest picture behind words
     "script": [{"id": "l1", "text": "...", "speaker": "A"}]              speaker only when there are two or more
     "beats":  [{"id": "b1", "line": "l1", "show": "what the picture does", "lead": 0.2, "hold": 1.5}]   lead and hold optional
@@ -22,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from studio import KIT, approved, chrome, lay_out, load, mark, reading, rhythm, save, speak, table, unsourced, voice_python, words, write_timeline
 
-NEXT = {'plan': 'the plan and stop 1', 'voice': 'record the voice: tts.py, fit_beats.py, captions.py', 'build': 'index.html, then render, encode and mix',
+NEXT = {'plan': 'the plan and stop 1', 'voice': 'record the voice: make.py --voice NAME', 'build': 'index.html, render.mjs --look, then make.py',
         'check': 'check.py, then stop 2', 'done': 'nothing, the user said yes'}
 NO_SPACES = {'ja': 'Japanese', 'zh': 'Chinese', 'th': 'Thai', 'lo': 'Lao', 'km': 'Khmer', 'my': 'Burmese'}      # words are counted by spaces
 HELLO = {'hi': ('hi-IN-SwaraNeural', 'नमस्ते'), 'en': ('en-US-EmmaNeural', 'Hello')}
@@ -70,9 +71,11 @@ if a.cmd == 'init':
     save(d, {'brief': a.brief, 'type': a.type, 'place': a.place, 'width': w, 'height': h, 'fps': a.fps, 'lang': a.lang,
              'text_min': place['text_min'], 'text_story': 70 if w > h else 40,
              'voice_on': a.voice == 'on', 'music_on': a.music == 'on', 'target': a.target, 'stage': 'plan', 'approved': {},
-             'duration': None, 'point': {}, 'picture': '', 'facts': [], 'peak': {}, 'palest': '', 'script': [], 'beats': [], 'voice': {}, 'outputs': {}})
+             'duration': None, 'point': {}, 'picture': '', 'look': {}, 'facts': [], 'peak': {}, 'palest': '', 'script': [], 'beats': [], 'voice': {}, 'outputs': {}})
     shutil.copy(HERE / 'motion.js', d / 'motion.js')
-    print(f'created {d / "video-project.json"} ({w}x{h}, {a.place}); motion.js copied beside it')
+    if not (d / 'index.html').exists():
+        shutil.copy(HERE / 'starter.html', d / 'index.html')
+    print(f'created {d / "video-project.json"} ({w}x{h}, {a.place}); motion.js and a starter index.html are beside it')
     if place.get('note'):
         print('note:', place['note'])
 
@@ -144,6 +147,9 @@ elif a.cmd == 'script-check':
         warn.append(f'WHO SAID THIS? {l["id"]}: "{l["text"][:70]}" states a number. Add a fact with its source, or take it out')
     if not st.get('peak', {}).get('beat') and st['type'] != 'ident':
         warn.append('no "peak": name the beat where the most important thing becomes visible, and what is seen there')
+    gone = [k for k in ('palette', 'type', 'words', 'motion') if not (st.get('look') or {}).get(k)]
+    if gone:
+        warn.append(f'"look" does not say {", ".join(gone)}. Choose from the subject, with the reason: without a choice every film gets the same face')
     if st.get('target') and abs(total - st['target']) > 0.1 * st['target']:
         warn.append(f'{total - st["target"]:+.1f} s against the asked length: cut or add words before you touch the pauses')
     p = st.get('point') or {}

@@ -1,6 +1,23 @@
-# Soft light: the look to use
+# The look
 
-Read this when you start the page. Use this look unless the user's own brand is flat, or they ask for something else. Shapes stay simple; light, depth and a little paper make them rich. Their colours replace ours, the rest stays.
+Read this when you start the page. First the four choices, then the light.
+
+## Four choices, each with a reason from the subject
+
+Write them in `look` before you draw. You make them, not the user; they see the pictures. "Because it looks modern" is not a reason. If the same four would suit any other film, choose again.
+
+| | Where to take it from | Not |
+|---|---|---|
+| `palette` | their page, photo or logo; else the thing itself: the oven, the river, the paper it is printed on. A background, an ink, one accent, all three with a job | dark blue or teal with white words, purple gradients: what comes out when nobody chose |
+| `type` | the voice of the subject: a shop sign, a school book, a ticket, a machine's label. One typeface, two weights | the serif below for everything |
+| `words` | where the picture leaves room, different from scene to scene; sometimes they belong to the picture, on a sign or a label | centred on the frame, top left every time |
+| `motion` | how the thing itself moves: bread rises, a queue shuffles, a lens slides | everything fades up |
+
+Fonts that are already on the computer: Georgia, Times New Roman, Segoe UI or Helvetica Neue, Arial, Trebuchet MS, Verdana, Impact, Courier New. Any other font is a download: ask.
+
+# Soft light
+
+For a drawn scene: a place, a thing, a story. Shapes stay simple; light, depth and a little paper make them rich. A flat brand, a screen, a number or a diagram does not need it: there, one strong flat colour and size do the work.
 
 ## Order, from back to front
 
@@ -25,10 +42,8 @@ Indoors it is the same: wall, lamp or window, shelf out of focus, haze, the thin
 | Shadow on the ground | the shape's foot, stretched away from the light, black at 28%, never a blurred box |
 | Soft far things (clouds, lights, shelves) | blur of 7 px, 10 to 30% opacity |
 | A beam | a narrow polygon, `screen`, 0% at the source, 26% after a fifth, 4% at the end |
-| Headline | serif, bold, 138 px, letter spacing -3 px, `text-shadow: 0 4px 40px` of the darkest colour at 40% |
+| Headline | bold, letter spacing about -2% of its size, `text-shadow: 0 4px 40px` of the darkest colour at 40% |
 | Captions | sans, 600, 70 px wide or 48 px tall format, on a fade to the darkest colour, not on a solid strip |
-
-Fonts that are already on the computer: `Georgia, "Times New Roman", serif` with `"Segoe UI", "Helvetica Neue", Arial, sans-serif`. Any other font is a download: ask.
 
 ## Movement
 
