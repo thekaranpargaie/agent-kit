@@ -14,6 +14,7 @@
  * M.camera(t, at, from, to)        number      the view moves or zooms: 1.4 s
  * M.become(t, at)                  0..1        one thing turns into another; mix sizes and colours with it: 0.8 s
  * M.change(t, at)                  { out, k }  next chapter: old words gone in 0.2 s (out), new picture in 0.6 s (k)
+ * M.paper(el, { grain, edge, cell })   once, before M.start: darker edges and paper grain over the picture el, under what follows it
  * Also: M.gone(t, at) 1..0 in 0.25 s, M.mix(a, b, k), M.colour('#a', '#b', k), M.seg(t, a, b) 0..1, M.rnd(i), M.caption(t)
  * Every move takes a last argument for its length in seconds, when a scene really needs another one.
  */
@@ -54,6 +55,16 @@ const M = (() => {
     el.style.transform = `translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
   };
   const caption = (t) => T.captions.find((c) => t >= c.start && t < c.end) ?? null;
+  const paper = (el, { grain = 0.2, edge = 0.5, cell = 2 } = {}) => {
+    const dark = document.createElement('div'), c = document.createElement('canvas');
+    dark.style.cssText = `position:absolute;inset:0;background:radial-gradient(ellipse at 55% 42%,#0000 52%,rgba(10,5,26,${edge}) 100%)`;
+    c.width = Math.ceil(T.width / cell); c.height = Math.ceil(T.height / cell); c.dataset.decor = 'paper';
+    c.style.cssText = `position:absolute;left:0;top:0;width:${T.width}px;height:${T.height}px;mix-blend-mode:overlay;opacity:${grain}`;
+    const g = c.getContext('2d'), im = g.createImageData(c.width, c.height);
+    for (let i = 0, s = 7; i < im.data.length; i += 4) { s = (s * 16807) % 2147483647; im.data[i] = im.data[i + 1] = im.data[i + 2] = 128 + (s / 2147483647 - 0.5) * 120; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    el.after(dark, c);
+  };
   const start = (frame) => {
     window.VIDEO = { duration: T.duration, fps: T.fps, width: T.width, height: T.height };
     window.seek = (t) => frame(clamp(t, 0, T.duration));
@@ -65,5 +76,5 @@ const M = (() => {
     const loop = (now) => { window.seek(((now - begin) / 1000) % T.duration); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   };
-  return { start, beat, at, set, rise, words, pop, draw, travel, camera, become, change, gone, mix, colour, seg, rnd, caption, clamp };
+  return { start, paper, beat, at, set, rise, words, pop, draw, travel, camera, become, change, gone, mix, colour, seg, rnd, caption, clamp };
 })();

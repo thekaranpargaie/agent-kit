@@ -45,7 +45,7 @@ Something missing? One question for all of it, then `tools D --install`. Later v
 
 **Voices:** `python S/tts.py D --audition`. The lengths it prints are for you; their ear decides.
 
-**Four pictures.** Start `D/index.html` as in stage 3, but only for four moments: the first frame, the peak, the palest picture behind words, the last. Main picture, final colours, the user's own photo or logo, real words. No movement in between yet. `python S/captions.py D`, then `node S/render.mjs D --draft`. Look at the sheet and fix it before anyone else sees it. Nothing here is thrown away: the page grows into the video.
+**Four pictures.** Read [references/styles.md](references/styles.md) for the look. Start `D/index.html` as in stage 3, but only for four moments: the first frame, the peak, the palest picture behind words, the last. Main picture, final colours, the user's own photo or logo, real words. No movement in between yet. `python S/captions.py D`, then `node S/render.mjs D --draft`. Look at the sheet and fix it before anyone else sees it. Nothing here is thrown away: the page grows into the video.
 
 **STOP 1, one message:**
 - the peak and the last picture, called "draft"

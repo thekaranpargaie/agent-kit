@@ -103,7 +103,7 @@ const WORDS = () => {
     const [l, u, e, d] = tight(r);
     g.box = g.box ? [Math.min(g.box[0], l), Math.min(g.box[1], u), Math.max(g.box[2], e), Math.max(g.box[3], d)] : [l, u, e, d];
   }
-  const canvas = [...document.querySelectorAll('canvas')].some((c) => { const r = c.getBoundingClientRect(); return r.width * r.height > W * H * 0.4; });
+  const canvas = [...document.querySelectorAll('canvas:not([data-decor])')].some((c) => { const r = c.getBoundingClientRect(); return r.width * r.height > W * H * 0.4; });
   return { canvas, groups: [...groups.values()].filter((g) => g.shown >= g.all * 0.9).map(({ text, size, box, parts, decor, caption }) => ({ text, size, box, parts, decor, caption })) };
 };
 
