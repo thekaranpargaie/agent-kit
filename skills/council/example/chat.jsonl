@@ -1,0 +1,50 @@
+{"from":"lead","type":"round","text":"Research","id":1,"at":"2026-12-30T18:53:08.785Z"}
+{"from":"meera","type":"status","text":"Thinking through a real evening in the kitchen","id":2,"at":"2026-12-30T18:53:08.901Z"}
+{"from":"meera","type":"find","guess":true,"text":"In a kitchen the phone locks, the page reloads and the recipe is gone. That hurts more than being offline.","id":3,"at":"2026-12-30T18:53:08.902Z"}
+{"from":"meera","type":"find","guess":true,"text":"People cook the same few recipes again and again, so the ones they need are usually ones they have opened before.","id":4,"at":"2026-12-30T18:53:08.902Z"}
+{"from":"meera","type":"done","text":"Two findings","id":5,"at":"2026-12-30T18:53:08.902Z"}
+{"from":"tomas","type":"status","text":"Reading how browsers store pages","id":6,"at":"2026-12-30T18:53:09.123Z"}
+{"from":"tomas","type":"find","url":"https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API","text":"A service worker can keep opened pages on the phone, so they open without a signal.","id":7,"at":"2026-12-30T18:53:09.124Z"}
+{"from":"tomas","type":"find","text":"Editing offline is the hard part: two phones can change the same recipe, and somebody has to win.","id":8,"at":"2026-12-30T18:53:09.124Z"}
+{"from":"tomas","type":"done","text":"Two findings","id":9,"at":"2026-12-30T18:53:09.124Z"}
+{"from":"lin","type":"status","text":"Looking at what we show today without a signal","id":10,"at":"2026-12-30T18:53:09.231Z"}
+{"from":"lin","type":"find","text":"Today people see an empty screen. They cannot tell whether the app is broken or the signal is.","id":11,"at":"2026-12-30T18:53:09.232Z"}
+{"from":"lin","type":"find","guess":true,"text":"Saying \"Saved on this phone\" beside a recipe is enough. People do not need to know how.","id":12,"at":"2026-12-30T18:53:09.232Z"}
+{"from":"lin","type":"done","text":"Two findings","id":13,"at":"2026-12-30T18:53:09.232Z"}
+{"from":"samuel","type":"status","text":"Counting what this would cost us","id":14,"at":"2026-12-30T18:53:09.341Z"}
+{"from":"samuel","type":"find","text":"Full offline with editing touches every screen. Keeping opened recipes touches one.","id":15,"at":"2026-12-30T18:53:09.342Z"}
+{"from":"samuel","type":"done","text":"One finding","id":16,"at":"2026-12-30T18:53:09.342Z"}
+{"from":"lead","type":"round","text":"Discuss and propose","id":17,"at":"2026-12-30T18:53:09.453Z"}
+{"from":"meera","type":"say","re":11,"to":"lin","text":"The empty screen is worse than no app. I would think my recipes were deleted!","id":18,"at":"2026-12-30T18:53:09.782Z"}
+{"from":"meera","type":"react","re":7,"with":"agree","id":19,"at":"2026-12-30T18:53:09.783Z"}
+{"from":"meera","type":"idea","idea":"keep-opened","title":"Keep what you opened","text":"Every recipe you open stays on your phone by itself. Nothing to switch on. It costs a little storage. It could fail if people expect recipes they never opened.","id":20,"at":"2026-12-30T18:53:09.783Z"}
+{"from":"meera","type":"done","text":"One idea","id":21,"at":"2026-12-30T18:53:09.783Z"}
+{"from":"tomas","type":"say","re":18,"to":"meera","text":"Fair. I was only thinking about storage. The message on the screen matters just as much.","id":22,"at":"2026-12-30T18:53:09.906Z"}
+{"from":"tomas","type":"react","re":15,"with":"wow","id":23,"at":"2026-12-30T18:53:09.908Z"}
+{"from":"tomas","type":"react","re":20,"with":"love","id":24,"at":"2026-12-30T18:53:09.908Z"}
+{"from":"tomas","type":"idea","idea":"full-offline","title":"Everything works offline","text":"All recipes and all editing work without a signal and sync later. It costs months, and two people editing one recipe will lose changes now and then.","id":25,"at":"2026-12-30T18:53:09.908Z"}
+{"from":"tomas","type":"done","text":"One idea","id":26,"at":"2026-12-30T18:53:09.908Z"}
+{"from":"lin","type":"react","re":20,"with":"agree","id":27,"at":"2026-12-30T18:53:10.026Z"}
+{"from":"lin","type":"react","re":25,"with":"doubt","id":28,"at":"2026-12-30T18:53:10.027Z"}
+{"from":"lin","type":"say","re":25,"to":"tomas","text":"Who edits a recipe on a train? I have not seen anyone ask for it. Show me one person first.","id":29,"at":"2026-12-30T18:53:10.027Z"}
+{"from":"lin","type":"react","re":15,"with":"agree","id":30,"at":"2026-12-30T18:53:10.027Z"}
+{"from":"lin","type":"done","text":"One objection","id":31,"at":"2026-12-30T18:53:10.027Z"}
+{"from":"samuel","type":"say","re":20,"to":"meera","changed":true,"text":"I came to say no to all of this. For one screen and one week, I say yes.","id":32,"at":"2026-12-30T18:53:10.137Z"}
+{"from":"samuel","type":"react","re":29,"with":"agree","id":33,"at":"2026-12-30T18:53:10.137Z"}
+{"from":"samuel","type":"react","re":18,"with":"funny","id":34,"at":"2026-12-30T18:53:10.137Z"}
+{"from":"samuel","type":"done","text":"Changed my mind","id":35,"at":"2026-12-30T18:53:10.137Z"}
+{"from":"lead","type":"round","text":"Vote","id":36,"at":"2026-12-30T18:53:10.931Z"}
+{"from":"meera","type":"vote","idea":"keep-opened","score":5,"text":"It fixes my evening.","id":37,"at":"2026-12-30T18:53:11.044Z"}
+{"from":"meera","type":"vote","idea":"full-offline","score":2,"text":"I would never notice most of it.","id":38,"at":"2026-12-30T18:53:11.045Z"}
+{"from":"meera","type":"done","text":"Voted","id":39,"at":"2026-12-30T18:53:11.045Z"}
+{"from":"tomas","type":"vote","idea":"keep-opened","score":4,"text":"Small, safe and quick to build.","id":40,"at":"2026-12-30T18:53:11.297Z"}
+{"from":"tomas","type":"vote","idea":"full-offline","score":3,"text":"I would enjoy it, but it is too early.","id":41,"at":"2026-12-30T18:53:11.298Z"}
+{"from":"tomas","type":"done","text":"Voted","id":42,"at":"2026-12-30T18:53:11.298Z"}
+{"from":"lin","type":"vote","idea":"keep-opened","score":5,"text":"One clear sentence on the screen, and the fear is gone.","id":43,"at":"2026-12-30T18:53:11.402Z"}
+{"from":"lin","type":"vote","idea":"full-offline","score":2,"text":"Nobody has asked for it.","id":44,"at":"2026-12-30T18:53:11.403Z"}
+{"from":"lin","type":"done","text":"Voted","id":45,"at":"2026-12-30T18:53:11.403Z"}
+{"from":"samuel","type":"vote","idea":"keep-opened","score":4,"text":"Cheap enough to be wrong about.","id":46,"at":"2026-12-30T18:53:11.633Z"}
+{"from":"samuel","type":"vote","idea":"full-offline","score":1,"text":"I would stop it: months of work for a guess.","id":47,"at":"2026-12-30T18:53:11.634Z"}
+{"from":"samuel","type":"done","text":"Voted","id":48,"at":"2026-12-30T18:53:11.634Z"}
+{"from":"lead","type":"round","text":"Result","id":49,"at":"2026-12-30T18:53:11.846Z"}
+{"from":"lead","type":"result","text":"Keep every recipe people open on their phone, and say so on the screen. 18 of 20 points.\n\nNobody has watched a real cook use it yet. Do that before building more.","id":50,"at":"2026-12-30T18:53:11.961Z"}

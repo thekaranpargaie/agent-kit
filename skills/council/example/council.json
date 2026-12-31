@@ -1,0 +1,83 @@
+{
+  "title": "Example council (invented)",
+  "question": "Should our recipe app work without internet, and how much of it?",
+  "rounds": [
+    "Research",
+    "Discuss and propose",
+    "Vote",
+    "Result"
+  ],
+  "members": [
+    {
+      "id": "meera",
+      "name": "Meera",
+      "job": "The home cook: speaks for people with flour on their hands",
+      "gender": "woman",
+      "age": 61,
+      "personality": "Warm, quick, tells a story before the point",
+      "influence": "Forty years of cooking for a big family from handwritten cards",
+      "believes": "Paper never needed a signal, so an app should not either",
+      "change": "Seeing that it makes the app harder to use",
+      "blindspot": "Thinks everybody cooks like she does",
+      "look": {
+        "hair": "bun",
+        "skin": 2
+      }
+    },
+    {
+      "id": "tomas",
+      "name": "Tomas",
+      "job": "The app builder: storage, syncing and what breaks",
+      "gender": "man",
+      "age": 34,
+      "personality": "Curious, exact, loves a hard problem",
+      "influence": "Once lost a week of user data and still thinks about it",
+      "believes": "If we do offline, we do all of it",
+      "change": "A small version that solves most of the problem",
+      "blindspot": "Forgets what the person sees on the screen",
+      "look": {
+        "hair": "short",
+        "skin": 0,
+        "colour": 2,
+        "beard": true,
+        "glasses": false
+      }
+    },
+    {
+      "id": "lin",
+      "name": "Lin",
+      "job": "The designer: what people see when the signal goes",
+      "gender": "nonbinary",
+      "age": 27,
+      "personality": "Quiet, direct, asks for proof",
+      "influence": "Grew up translating phone screens for grandparents",
+      "believes": "A clear message matters more than more features",
+      "change": "One real person who got stuck",
+      "blindspot": "Can underrate what happens behind the screen",
+      "look": {
+        "hair": "bob",
+        "skin": 0,
+        "colour": 0,
+        "glasses": true
+      }
+    },
+    {
+      "id": "samuel",
+      "name": "Samuel",
+      "job": "The doubter: cost, and whether we should do this at all",
+      "gender": "man",
+      "age": 49,
+      "personality": "Dry, patient, counts before he speaks",
+      "influence": "Closed a company that built too much too early",
+      "believes": "We should not do this now",
+      "change": "A version that takes a week, not months",
+      "blindspot": "Sees the cost of building sooner than the cost of waiting",
+      "look": {
+        "hair": "bald",
+        "skin": 4,
+        "beard": true,
+        "glasses": false
+      }
+    }
+  ]
+}
